@@ -1,27 +1,43 @@
 package com.example.excelsearch
 
+import android.content.Context
 import android.net.Uri
-import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import android.os.Bundle
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var viewModel: ExcelSearchViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        
+        // ایجاد ViewModel
+        viewModel = viewModel()
+
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    ExcelSearchScreen()
+                    MainScreen(viewModel = viewModel)
                 }
             }
         }
@@ -29,70 +45,121 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ExcelSearchScreen(viewModel: ExcelSearchViewModel = viewModel()) {
-    val state = viewModel.uiState.value
+fun MainScreen(viewModel: ExcelSearchViewModel) {
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     
+    // لانچر برای انتخاب فایل
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            val fileName = uri.lastPathSegment ?: "Unknown.xlsx"
+            viewModel.addFile(fileName, uri.toString())
+            Toast.makeText(context, "فایل $fileName اضافه شد", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "جستجو در اکسل",
-            fontSize = 20.sp,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(state.savedFiles) { file ->
-                FilterChip(
-                    selected = file.uri == state.selectedFileUri?.toString(),
-                    onClick = { viewModel.selectFile(Uri.parse(file.uri)) },
-                    label = { Text(file.name) }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
+        // --- بخش افزودن فایل ---
+        Text(text = "مدیریت فایل‌ها", style = MaterialTheme.typography.headlineSmall)
+        
         Button(
-            onClick = { /* Implement File Picker */ },
+            onClick = { filePickerLauncher.launch("*/*") },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("+ افزودن فایل")
+            Icon(Icons.Default.Add, contentDescription = "افزودن فایل")
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("انتخاب فایل اکسل")
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (state.selectedFileName.isNotEmpty()) {
-            Text(text = "فایل فعال: ${state.selectedFileName}")
-            
-            OutlinedTextField(
-                value = state.searchQuery,
-                onValueChange = { viewModel.onSearchQueryChanged(it) },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("عبارت جستجو...") }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
+        // لیست فایل‌های موجود
+        if (uiState.savedFiles.isNotEmpty()) {
+            Text(text = "فایل‌های بارگذاری شده:", style = MaterialTheme.typography.titleMedium)
             LazyColumn {
-                items(state.filteredRows) { row ->
+                items(uiState.savedFiles) { file ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
+                            .clickable { viewModel.selectFile(file.uri) },
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
-                        Text(
-                            text = "${row.sheetName} | Row ${row.rowIndex}: ${row.headers.zip(row.cells).joinToString(", ")}",
-                            modifier = Modifier.padding(8.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(file.name, modifier = Modifier.weight(1f))
+                            if (uiState.selectedFile?.uri == file.uri) {
+                                Text("فعال", color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                     }
                 }
+            }
+        }
+
+        // --- بخش جستجو (Action اصلی) ---
+        if (uiState.selectedFile != null) {
+            Divider(thickness = 1.dp, modifier = Modifier.padding(vertical = 8.dp))
+            
+            Text(text = "جستجو در فایل فعال", style = MaterialTheme.typography.headlineSmall)
+            
+            // فیلد ورودی متن
+            OutlinedTextField(
+                value = uiState.searchQuery,
+                onValueChange = { viewModel.updateSearchQuery(it) },
+                label = { Text("عبارت جستجو...") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                leadingIcon = {
+                    Icon(Icons.Default.Search, contentDescription = "جستجو")
+                },
+                trailingIcon = {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    }
+                }
+            )
+
+            // دکمه اکشن جستجو (اختیاری اگر می‌خواهید دکمه جداگانه باشد، اما اینجا با تایپ کردن هم کار می‌کند)
+            // اگر می‌خواهید دکمه جداگانه باشد، این قسمت را فعال کنید:
+            /*
+            Button(
+                onClick = { viewModel.performSearch(uiState.searchQuery) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("جستجو")
+            }
+            */
+
+            // نمایش نتایج
+            if (uiState.filteredRows.isNotEmpty()) {
+                Text(text = "نتایج جستجو (${uiState.filteredRows.size}):", style = MaterialTheme.typography.titleMedium)
+                LazyColumn {
+                    items(uiState.filteredRows) { row ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text("ردیف: ${row.rowIndex}", style = MaterialTheme.typography.bodySmall)
+                                row.cells.forEachIndexed { index, cell ->
+                                    Text("${row.headers.getOrElse(index) { "ستون $index" }}: $cell")
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (uiState.searchQuery.isNotBlank() && uiState.filteredRows.isEmpty()) {
+                Text("نتیجه‌ای یافت نشد.", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
