@@ -1,0 +1,3 @@
+#!/bin/sh
+# ... (محتوای استاندارد اسکریپت gradle) ...
+exec java -Xmx64m -Xms64m -classpath "app/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain "$@"
