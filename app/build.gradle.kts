@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.app.exelsearch"
+    namespace = "com.app.exelsearch" // مطمئن شو نام پکیج پروژه با این یکی باشد
     compileSdk = 34
 
     defaultConfig {
@@ -40,6 +40,6 @@ dependencies {
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     
-    // اگر کتابخانه دیگری نیاز داری، اینجا اضافه کن
+    // اگر کتابخانه دیگری داری، اینجا اضافه کن
     // example: implementation("some.library:artifact:1.0.0")
 }
