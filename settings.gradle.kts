@@ -1,3 +1,10 @@
-plugins {
-    id("com.android.application") version "8.0.2" apply false
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
 }
+
+rootProject.name = "ExcelSearchApp"
+include(":app")
