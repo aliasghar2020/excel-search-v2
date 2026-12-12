@@ -1,4 +1,3 @@
-
 <resources>
-    <string name="app_name">Excel Search</string>
+    <string name="app_name">Excel Search App</string> <!-- <-- نام نمایشی -->
 </resources>
