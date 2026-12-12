@@ -1,4 +1,3 @@
-
 name: Build Android App
 
 on: [push, workflow_dispatch]
@@ -16,12 +15,16 @@ jobs:
           distribution: 'temurin'
 
       - name: Grant execute permission for gradlew
-        run: chmod +x ./gradlew || echo "Gradlew not found"
+        run: chmod +x ./gradlew || echo "Skipping gradlew check"
+
+      - name: Setup Gradle
+        uses: gradle/gradle-build-action@v2
 
       - name: Build APK
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
