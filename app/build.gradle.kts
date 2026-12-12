@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.app.exelsearch" // مطمئن شو نام پکیج پروژه با این یکی باشد
+    namespace = "com.app.exelsearch"
     compileSdk = 34
 
     defaultConfig {
@@ -19,7 +19,6 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
     
@@ -34,12 +33,9 @@ android {
 }
 
 dependencies {
-    // ✅ استفاده از implementation به جای module برای سازگاری با Gradle 9
+    // ✅ استفاده از implementation به جای module
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-    
-    // اگر کتابخانه دیگری داری، اینجا اضافه کن
-    // example: implementation("some.library:artifact:1.0.0")
 }
