@@ -6,5 +6,5 @@ pluginManagement {
     }
 }
 
-rootProject.name = "ExcelSearchApp"
+rootProject.name = "ExcelSearchApp" // نام پروژه خودت را بنویس
 include(":app")
